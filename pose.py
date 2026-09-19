@@ -137,7 +137,7 @@ def register():
         flash("註冊成功！現在您可以點擊下方返回登入了。", "success")
         return redirect(url_for('register_page'))
     except Exception as e:
-        # 記錄完整錯誤，便於追蹤實際原因
+        # 記錄完整錯誤
         app.logger.exception("註冊失敗")
         flash("註冊失敗，請稍後重試。", "danger")
         return redirect(url_for('register_page'))
