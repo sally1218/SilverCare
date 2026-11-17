@@ -1,6 +1,8 @@
 import os
 import json
 import psycopg2
+import random
+from urllib.parse import quote
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
@@ -47,6 +49,18 @@ def init_db():
     finally:
         conn.close()
 init_db()
+
+
+# 從 static/images 資料夾隨機抽一張布幕
+def pick_random_background():
+    folder = os.path.join(app.static_folder, 'images')
+    if not os.path.isdir(folder):
+        return None
+    files = [f for f in os.listdir(folder)
+             if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp'))]
+    if not files:
+        return None
+    return '/static/images/' + quote(random.choice(files))
 
 @app.route('/')
 def index():
@@ -192,6 +206,9 @@ def handle_join_room(data):
     emit('room_joined', {'room': room}, to=sid)
     # 通知房間內其他人（房主），有對手加入了，可以開始 WebRTC 連線
     emit('opponent_joined', {'room': room}, room=room, include_self=False)
+    bg_url = pick_random_background()
+    if bg_url:
+        emit('set_background', {'url': bg_url}, room=room)
 
 @socketio.on('signal')
 def handle_signal(data):
