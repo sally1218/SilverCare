@@ -6,7 +6,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.socket.io/4.2.0/socket.io.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
         body {
@@ -26,7 +25,7 @@
             position: sticky;
             top: 0;
             z-index: 1000;
-            font-size: 28px;
+            font-size: 40px;
         }
 
         .menu-btn {
@@ -76,12 +75,16 @@
                 color: #3498db;
             }
 
+        /* 水平與垂直置中主容器 */
         .container {
-            padding: 45px;
+            width: 100%;
+            padding: 20px 45px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            min-height: calc(100vh - 80px);
+            justify-content: center;
+            min-height: calc(100vh - 150px);
+            box-sizing: border-box;
         }
 
         .chart-row {
@@ -161,7 +164,7 @@
             border: 4px solid #34495e;
             border-radius: 20px;
             padding: 25px;
-            margin: 10px auto 20px auto;
+            margin: auto;
             max-width: 1250px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.15);
             box-sizing: border-box;
@@ -180,6 +183,7 @@
             padding: 80px 20px;
             min-height: 450px;
             box-sizing: border-box;
+            font-size: 30px;
         }
 
         .scoreboard {
@@ -202,8 +206,8 @@
             background: #ffffff;
             border-radius: 50%;
             border: none;
-            width: 28px;
-            height: 28px;
+            width: 20px;
+            height: 20px;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -542,19 +546,22 @@
             </div>
 
             <div id="pinball-arena" style="display: none; gap: 20px; width: 100%; align-items: stretch; margin-top: 10px;">
-                <!--對手視訊框-->
-                <div style="flex: 1; background: #fff; border: 3px solid #ff7675; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
+                <!-- 對手視訊框 -->
+                <div style="flex: 1; min-width: 0; background: #fff; border: 3px solid #ff7675; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
                     <div style="font-size: 22px; font-weight: bold; color: #d63031;">對手視訊</div>
                     <div style="width: 100%; aspect-ratio: 4/3; background: #000; border-radius: 12px; overflow: hidden;">
                         <video id="p2-video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
                     </div>
-                    <div style="font-size: 22px; font-weight: bold; color: #2c3e50; background: #fff5f5; padding: 10px 16px; border-radius: 10px; width: 100%; text-align: center;">
+                    <div style="width: 100%; height: 120px; margin-top: 8px; background: #fffafa; border-radius: 10px; padding: 6px; box-sizing: border-box;">
+                        <canvas id="p2scoreChart"></canvas>
+                    </div>
+                    <div style="font-size: 22px; font-weight: bold; color: #2c3e50; background: #fff5f5; padding: 10px 16px; border-radius: 10px; width: 100%; text-align: center; box-sizing: border-box;">
                         彈珠積分：<span id="p2-pinball-score" style="color: #d63031; font-size: 28px;">0</span> 分
                     </div>
                 </div>
 
                 <!-- 彈珠台畫布 -->
-                <div style="flex: 1.5; background: #1e293b; border: 4px solid #f59e0b; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;">
+                <div style="flex: 1.5; min-width: 0; background: #1e293b; border: 4px solid #f59e0b; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;">
                     <div style="font-size: 24px; font-weight: 900; color: #fbbf24; margin-bottom: 10px;">🎰 懷舊雙人打彈珠</div>
                     <canvas id="pinball-canvas" width="380" height="460" style="background: #0f172a; border-radius: 14px; border: 3px solid #475569; max-width: 100%;"></canvas>
                     <div style="margin-top: 10px; font-size: 17px; font-weight: bold; color: #fde68a;">
@@ -563,14 +570,17 @@
                 </div>
 
                 <!-- 自己視訊框 -->
-                <div style="flex: 1; background: #fff; border: 3px solid #2ecc71; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
+                <div style="flex: 1; min-width: 0; background: #fff; border: 3px solid #2ecc71; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
                     <div style="font-size: 22px; font-weight: bold; color: #00b894;">您的視訊</div>
                     <div style="width: 100%; aspect-ratio: 4/3; background: #000; border-radius: 12px; overflow: hidden; position: relative;">
                         <div class="placeholder-text" id="p1-placeholder" style="inset: 0; display: flex; align-items: center; justify-content: center;">⏳ 正在啟動攝影機...</div>
                         <video id="p1-local-video" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
                     </div>
+                    <div style="width: 100%; height: 120px; margin-top: 8px; background: #f7fff9; border-radius: 10px; padding: 6px; box-sizing: border-box;">
+                        <canvas id="p1scoreChart"></canvas>
+                    </div>
                     <div style="width: 100%; text-align: center;">
-                        <div style="font-size: 22px; font-weight: bold; color: #2c3e50; background: #f0fff4; padding: 8px 16px; border-radius: 10px; margin-bottom: 6px;">
+                        <div style="font-size: 22px; font-weight: bold; color: #2c3e50; background: #f0fff4; padding: 8px 16px; border-radius: 10px; margin-bottom: 6px; box-sizing: border-box;">
                             彈珠積分：<span id="p1-pinball-score" style="color: #00b894; font-size: 28px;">0</span> 分
                         </div>
                         <div style="font-size: 20px; font-weight: bold; color: #34495e;">
@@ -578,7 +588,6 @@
                         </div>
                     </div>
                 </div>
-
             </div>
 
             <div class="connect-panel">
@@ -592,7 +601,7 @@
 
                 <div id="guest-keyboard-area">
                     <h4 style="font-size: 24px; color: #2c3e50; margin: 0 0 15px 0;">請輸入對手畫面上的號碼</h4>
-                    <input type="text" id="roomName" readonly placeholder="請點下方數字輸入" style="font-size: 32px; width: 100%; text-align:center; border:2px solid #cbd5e1; border-radius:8px; padding:5px;">
+                    <input type="text" id="roomName" readonly placeholder="請點下方數字輸入" style="font-size: 32px; width: 100%; text-align:center; border:2px solid #cbd5e1; border-radius:8px; padding:5px; box-sizing: border-box;">
 
                     <div class="elder-keyboard">
                         <button class="btn-num" onclick="pressNum('1')">1</button>
@@ -617,7 +626,9 @@
                 <div class="chart-container" style="max-width: 600px; margin: 15px auto 0 auto;">
                     <canvas id="myChart"
                             data-labels='{{ time_labels|tojson if time_labels else "[]" }}'
-                            data-counts='{{ count_values|tojson if count_values else "[]" }}'></canvas>
+                            data-left-counts='{{ left_count_values|tojson if left_count_values else "[]" }}'
+                            data-right-counts='{{ right_count_values|tojson if right_count_values else "[]" }}'>
+                    </canvas>
                 </div>
             </div>
             <div class="box" style="width: 100%; box-sizing: border-box;">
@@ -625,7 +636,9 @@
                 <div class="fatigue-hint">曲線向上代表單次維持動作秒數變長（或變短趨緩），可用來追蹤長輩的股四頭肌肌肉耐力表現。</div>
                 <div class="chart-container" style="margin: 15px auto 0 auto;">
                     <canvas id="fatigueChart"
-                            data-fatigue='{{ duration_values|tojson if duration_values else "[]" }}'></canvas>
+                            data-left-fatigue='{{ current_left_durations|tojson if current_left_durations else "[]" }}'
+                            data-right-fatigue='{{ current_right_durations|tojson if current_right_durations else "[]" }}'>
+                    </canvas>
                 </div>
             </div>
         </div>
@@ -711,9 +724,11 @@
                 }
 
                 function startPinballLoop() {
-                    if (pinballLoopStarted) return;
+                    if (pinballLoopStarted)
+                        return;
                     pinballLoopStarted = true;
                     initPegs();
+                    initSlotCharts();
 
                     const canvas = document.getElementById('pinball-canvas');
                     const ctx = canvas.getContext('2d');
@@ -792,10 +807,16 @@
                                         m.vy = (m.vy - 2 * dot * ny) * 0.72;
                                     }
                                 }
-
+                                
+                                // 檢查彈珠是否落入得分區
                                 if (m.y + m.r >= PB_HEIGHT - 35) {
+                                    // 計算彈珠落入哪一格
                                     const slotIdx = Math.min(slots.length - 1, Math.max(0, Math.floor(m.x / slotWidth)));
+                                    // 計算得分
                                     const earned = slots[slotIdx].score;
+                                    // 記錄誰的球跟得幾分傳給長條圖
+                                    recordSlotHit(m.owner, earned);
+                                    // 更新對應玩家的分數
                                     if (m.owner === 'p1') {
                                         p1PinballScore += earned;
                                         document.getElementById('p1-pinball-score').innerText = p1PinballScore;
@@ -803,6 +824,7 @@
                                         p2PinballScore += earned;
                                         document.getElementById('p2-pinball-score').innerText = p2PinballScore;
                                     }
+                                    // 移除彈珠
                                     marbles.splice(i, 1);
                                     continue;
                                 }
@@ -934,6 +956,8 @@
                 // 歷史圖表渲染
                 let myChart = null;
                 let fatigueChart = null;
+                let localLeftDurations = [];
+                let localRightDurations = [];
 
                 function initCharts() {
                     const countCanvas = document.getElementById('myChart');
@@ -941,20 +965,32 @@
                     if (myChart) myChart.destroy();
 
                     let timeLabels = [];
-                    let countValues = [];
+                    let leftCounts = [];
+                    let rightCounts = [];
                     try { timeLabels = JSON.parse(countCanvas.dataset.labels || '[]'); } catch (e) { timeLabels = []; }
-                    try { countValues = JSON.parse(countCanvas.dataset.counts || '[]'); } catch (e) { countValues = []; }
+                    try { leftCounts = JSON.parse(countCanvas.dataset.leftCounts || '[]'); } catch (e) { leftCounts = []; }
+                    try { rightCounts = JSON.parse(countCanvas.dataset.rightCounts || '[]'); } catch (e) { rightCounts = []; }
 
                     myChart = new Chart(ctxCount, {
                         type: 'bar',
                         data: {
                             labels: timeLabels,
                             datasets: [{
-                                label: '當次運動次數',
-                                data: countValues,
+                                label: '左腳次數',
+                                data: leftCounts,
                                 backgroundColor: '#3498db',
                                 borderRadius: 5,
-                                barThickness: 30
+                                maxBarThickness: 28,
+                                barPercentage: 0.75,
+                                categoryPercentage: 0.8
+                            }, {
+                                label: '右腳次數',
+                                data: rightCounts,
+                                backgroundColor: '#2ecc71',
+                                borderRadius: 5,
+                                maxBarThickness: 28,
+                                barPercentage: 0.75,
+                                categoryPercentage: 0.8
                             }]
                         },
                         options: {
@@ -973,11 +1009,15 @@
                                 }
                             },
                             plugins: {
-                                legend: { display: false }
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                }
                             }
                         }
                     });
 
+                    //當次左右腳運動疲勞與速度追蹤
                     const fatigueCanvas = document.getElementById('fatigueChart');
                     if (!fatigueCanvas) return;
                     const ctxFatigue = fatigueCanvas.getContext('2d');
@@ -985,38 +1025,60 @@
                         fatigueChart.destroy();
                     }
 
-                    let fatigueRaw = [];
+                    let leftFatigueRaw = [];
+                    let rightFatigueRaw = []
                     try {
-                        let rawData = fatigueCanvas.getAttribute('data-fatigue');
-                        if (rawData && rawData.trim() !== "") {
-                            fatigueRaw = JSON.parse(rawData);
+                        let rawLeft = fatigueCanvas.getAttribute('data-left-fatigue');
+                        let rawRight = fatigueCanvas.getAttribute('data-right-fatigue');
+                        if (rawLeft && rawLeft.trim() !== "") {
+                            leftFatigueRaw = JSON.parse(rawLeft);
+                        }
+                        if (rawRight && rawRight.trim() !== "") {
+                            rightFatigueRaw = JSON.parse(rawRight);
                         }
                     } catch (e) {
-                        fatigueRaw = [];
+                        leftFatigueRaw = [];
+                        rightFatigueRaw = [];
                     }
-                    if (typeof localDurations !== 'undefined' && localDurations && localDurations.length > 0) {
-                        fatigueRaw = localDurations;
-                    }
-                    if (!Array.isArray(fatigueRaw)) {
-                        fatigueRaw = [];
-                    }
-                    const fatigueLabels = fatigueRaw.map((_, index) => `第 ${index + 1} 下`);
+                    // 如果當下剛練完有即時數據（還沒重新整理網頁），優先用當下的數據覆蓋
+                    if (localLeftDurations.length > 0) leftFatigueRaw = localLeftDurations;
+                    if (localRightDurations.length > 0) rightFatigueRaw = localRightDurations;
 
-                    window.fatigueChart = new Chart(ctxFatigue, {
+                    if (!Array.isArray(leftFatigueRaw)) leftFatigueRaw = [];
+                    if (!Array.isArray(rightFatigueRaw)) rightFatigueRaw = [];
+                    const maxLen = Math.max(leftFatigueRaw.length, rightFatigueRaw.length);
+                    const fatigueLabels = Array.from({ length: maxLen }, (_, index) => `第 ${index + 1} 下`);
+
+                    const datasets = [
+                        {
+                            label: '左腳維持時間 (秒)',
+                            data: leftFatigueRaw,
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#3498db'
+                        },
+                        {
+                            label: '右腳維持時間 (秒)',
+                            data: rightFatigueRaw,
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#e74c3c'
+                        }
+                    ];
+
+                    fatigueChart = new Chart(ctxFatigue, {
                         type: 'line',
                         data: {
                             labels: fatigueLabels,
-                            datasets: [{
-                                label: '單次動作維持時間 (秒)',
-                                data: fatigueRaw,
-                                borderColor: '#e74c3c',
-                                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                                borderWidth: 3,
-                                tension: 0.3,
-                                fill: true,
-                                pointRadius: 5,
-                                pointBackgroundColor: '#e74c3c'
-                            }]
+                            datasets: datasets
                         },
                         options: {
                             responsive: true,
@@ -1029,9 +1091,87 @@
                                 x: {
                                     title: { display: true, text: '復健次數序列', font: { size: 13, weight: 'bold' } }
                                 }
+                            },
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                }
                             }
                         }
                     });
+                }
+
+                // 雙方彈珠落點次數統計 
+                let p1SlotCounts = [0, 0, 0];
+                let p2SlotCounts = [0, 0, 0];
+                let p1SlotChart = null;
+                let p2SlotChart = null;
+                
+                function initSlotCharts() {
+                    if (p1SlotChart && p2SlotChart) return;
+
+                    const commonOptions = {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 250 },
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                suggestedMax: 5,
+                                ticks: { stepSize: 1, font: { size: 11 } },
+                                title: { display: true, text: '次數', font: { size: 11, weight: 'bold' } }
+                            },
+                            x: {
+                                ticks: { font: { size: 12, weight: 'bold' } }
+                            }
+                        }
+                    };
+                    //彈珠台分數圖表
+                    const ctx1 = document.getElementById('p1scoreChart').getContext('2d');
+                    p1SlotChart = new Chart(ctx1, {
+                        type: 'bar',
+                        data: {
+                            labels: ['20分', '50分', '100分'],
+                            datasets: [{
+                                data: p1SlotCounts,
+                                backgroundColor: ['#3b82f6', '#8b5cf6', '#ef4444'], 
+                                borderRadius: 6,
+                                barThickness: 28
+                            }]
+                        },
+                        options: commonOptions
+                    });
+
+                    const ctx2 = document.getElementById('p2scoreChart').getContext('2d');
+                    p2SlotChart = new Chart(ctx2, {
+                        type: 'bar',
+                        data: {
+                            labels: ['20分', '50分', '100分'],
+                            datasets: [{
+                                data: p2SlotCounts,
+                                backgroundColor: ['#3b82f6', '#8b5cf6', '#ef4444'],
+                                borderRadius: 6,
+                                barThickness: 28
+                            }]
+                        },
+                        options: commonOptions
+                    });
+                }
+
+                // 當彈珠掉入得分槽時，將對應分數的長條 +1
+                function recordSlotHit(owner, score) {
+                    const idx = score === 20 ? 0 : (score === 50 ? 1 : 2);
+                    if (owner === 'p1') {
+                        p1SlotCounts[idx] += 1;
+                        if (p1SlotChart) p1SlotChart.update();
+                    } else {
+                        p2SlotCounts[idx] += 1;
+                        if (p2SlotChart) p2SlotChart.update();
+                    }
                 }
 
                 function clickCreateMode() {
@@ -1102,6 +1242,13 @@
 
                     await requestCamera();
                     document.getElementById('modalOverlay').classList.remove('hidden');
+                });
+
+                // 監聽房號錯誤或滿房通知
+                socket.on('join_error', (data) => {
+                    alert(data.message || '房間號碼錯誤，請重新輸入！');
+                    clearNum();          // 自動清空輸入框，方便長輩重按
+                    currentRoom = null;
                 });
 
                 socket.on('signal', async (data) => {
@@ -1278,6 +1425,12 @@
                                     let holdDuration = Math.round((now - actionStartTime) / 1000 * 100) / 100;
                                     localDurations.push(holdDuration);
 
+                                    if (selectfoot === 'left') {
+                                        localLeftDurations.push(holdDuration);
+                                    } else {
+                                        localRightDurations.push(holdDuration);
+                                    }
+
                                     if (currentRoom) {
                                         socket.emit('sync_score_status', {
                                             room: currentRoom,
@@ -1304,6 +1457,7 @@
                             toast.style.display = 'block';
 
                             socket.emit('save_rehab_record', {
+                                foot: selectfoot,
                                 count: localCounter,
                                 durations: localDurations
                             });

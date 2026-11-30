@@ -6,6 +6,7 @@ from urllib.parse import quote
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
+from collections import defaultdict
 from flask import Flask, render_template, redirect, url_for, request, session, flash
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -50,18 +51,6 @@ def init_db():
         conn.close()
 init_db()
 
-
-# 從 static/images 資料夾隨機抽一張布幕
-def pick_random_background():
-    folder = os.path.join(app.static_folder, 'images')
-    if not os.path.isdir(folder):
-        return None
-    files = [f for f in os.listdir(folder)
-             if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp'))]
-    if not files:
-        return None
-    return '/static/images/' + quote(random.choice(files))
-
 @app.route('/')
 def index():
     if 'user' not in session:
@@ -81,25 +70,43 @@ def index():
     conn.close()
 
     time_labels = []
-    count_values = []
-    last_fatigue_data = []
+    left_count_values = []
+    right_count_values = []
+    current_left_durations = []
+    current_right_durations = []
 
     for r in rows:
         time_str, act, cnt, dur_str = r
         time_labels.append(time_str)
-        count_values.append(cnt)
+
+        #上方長條圖：同一天的左腳、右腳次數分別累加(預設為右腳）
+        if act == 'leg_raise_left':
+            left_count_values.append(cnt)
+            right_count_values.append(None)
+        else:
+            left_count_values.append(None)
+            right_count_values.append(cnt)
+
+        #下方折線圖：只保留最新一天（當前）的左腳與右腳維持秒數
         if dur_str:
             try:
-                last_fatigue_data = json.loads(dur_str)
+                parsed_dur = json.loads(dur_str)
+                if act == 'leg_raise_left':
+                    current_left_durations = parsed_dur
+                else:
+                    current_right_durations = parsed_dur
             except Exception:
                 pass
 
-    return render_template('index.html',
-                            username=username,
-                            time_labels=time_labels,
-                            count_values=count_values,
-                            duration_values=last_fatigue_data,
-                            last_fatigue_data=last_fatigue_data)
+    return render_template(
+        'index.html',
+        username=username,
+        time_labels=time_labels,
+        left_count_values=left_count_values,
+        right_count_values=right_count_values,
+        current_left_durations=current_left_durations,
+        current_right_durations=current_right_durations
+    )
 
 @app.route('/login_page')
 def login_page():
@@ -194,21 +201,23 @@ def handle_create_room(data):
 @socketio.on('join_room')
 def handle_join_room(data):
     room = str(data.get('room', '')).strip()
-    if not room:
+    # 檢查目前命名空間 '/' 下是否存在該房間
+    existing_rooms = socketio.server.manager.rooms.get('/', {})
+    
+    if room not in existing_rooms or len(existing_rooms[room]) == 0:
+        emit('join_error', {'message': f'找不到房號 {room}，請確認後重新輸入！'})
         return
-    sid = request.sid
+
+    if len(existing_rooms[room]) >= 2:
+        emit('join_error', {'message': f'房號 {room} 已經滿人囉！'})
+        return
+
     join_room(room)
-    sid_to_room[sid] = room
-    sid_to_user[sid] = session.get('user')
-    print(f"【系統】[{session.get('user')}] 加入房間: {room} (sid={sid})")
 
     # 通知自己加入成功
-    emit('room_joined', {'room': room}, to=sid)
+    emit('room_joined', {'room': room})
     # 通知房間內其他人（房主），有對手加入了，可以開始 WebRTC 連線
     emit('opponent_joined', {'room': room}, room=room, include_self=False)
-    bg_url = pick_random_background()
-    if bg_url:
-        emit('set_background', {'url': bg_url}, room=room)
 
 @socketio.on('signal')
 def handle_signal(data):
@@ -236,6 +245,16 @@ def handle_update_view(data):
     emit('update_opponent_view', {
         'stage': data.get('stage')
     }, room=room, include_self=False)
+     
+@socketio.on('sync_pinball_result')
+def handle_sync_pinball_result(data):
+    room = data.get('room')
+    if room:
+        # 轉發給同房間的另一位玩家
+        emit('opponent_pinball_result', {
+            'pinball_score': data.get('pinball_score'),
+            'slot_counts': data.get('slot_counts')
+        }, to=room, include_self=False)
 
 # 儲存復健紀錄
 @socketio.on('save_rehab_record')
@@ -244,8 +263,10 @@ def handle_save_record(data):
     if not username or not data:
         return
 
+    foot = data.get('foot', 'right')
     count = data.get('count', 0)
     durations = data.get('durations', [])
+    action_name = 'leg_raise_left' if foot == 'left' else 'leg_raise_right'
 
     if count > 0:
         conn = get_db_connection()
@@ -256,10 +277,11 @@ def handle_save_record(data):
             now_local = datetime.now(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M:%S")
             cursor.execute(
                 "INSERT INTO records (username, action, count, duration_data, date) VALUES (%s, %s, %s, %s, %s)",
-                (username, 'leg_raise', count, json_durations, now_local)
+                (username, action_name, count, json_durations, now_local)
             )
             conn.commit()
-            print(f"--- 雲端/本地資料庫存檔成功： [{username}] 完成直抬腿 {count} 次 ---")
+            foot_zh = "左腳" if foot == 'left' else "右腳"
+            print(f"--- 資料庫存檔成功： [{username}] 完成{foot_zh}直抬腿 {count} 次 ---")
             emit('response_save_success', {'saved': True})
         except Exception as e:
             conn.rollback()
