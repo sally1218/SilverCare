@@ -886,8 +886,47 @@
                             confirmToast.style.display = 'none';
                         }, 2200);
                     }
-
+                 
                     async function selectFoot(foot) {
+                        // 原本已經有選腳且次數>0，切換腳，要先把舊腳的資料送出存檔
+                        if (selectfoot && selectfoot !== foot && localCounter > 0 && !isSaving) {
+                            isSaving = true;
+                            const toast = document.getElementById('save-toast');
+                            if (toast) toast.style.display = 'block';
+
+                            socket.emit('save_rehab_record', {
+                                foot: selectfoot,           // 存原本那隻腳
+                                count: localCounter,        // 存原本那隻腳的次數
+                                durations: [...localDurations] // 複製一份陣列送出，避免被後續清空影響
+                            });
+                        }
+
+                        // 只要切換腳就歸零當次計數與狀態
+                        localCounter = 0;
+                        localDurations = [];
+                        localStage = "DOWN";
+                        actionStartTime = null;
+                        document.getElementById('p1-score').innerText = '0';
+                        document.getElementById('p1-stage').innerText = '放下';
+                        document.getElementById('p1-stage').style.color = '#3498db';
+
+                        // 清空即將開始訓練那隻腳的當次即時疲勞陣列
+                        if (foot === 'left') {
+                            localLeftDurations = [];
+                        } else {
+                            localRightDurations = [];
+                        }
+
+                        // 通知對手畫面自己的次數已歸零重置
+                        if (currentRoom) {
+                            socket.emit('sync_score_status', {
+                                room: currentRoom,
+                                score: 0,
+                                stage: "DOWN"
+                            });
+                        }
+
+                        // 3. 更新為新選擇的腳別
                         selectfoot = foot;
                         const footLabel = foot === 'left' ? '左腳' : '右腳';
                         if (statusBox) statusBox.textContent = `目前訓練：${footLabel}`;
@@ -901,7 +940,6 @@
                             startFrontendDetection(localVideoEl);
                         }
                     }
-
                     if (leftBtn) leftBtn.addEventListener('click', () => selectFoot('left'));
                     if (rightBtn) rightBtn.addEventListener('click', () => selectFoot('right'));
                     if (reopenBtn) reopenBtn.addEventListener('click', () => {
@@ -1486,11 +1524,11 @@
                     if (data.saved === true) {
                         localCounter = 0;
                         localDurations = [];
+                        document.getElementById('p1-score').innerText = '0';
                         setTimeout(() => {
                             const toast = document.getElementById('save-toast');
                             if (toast) toast.style.display = 'none';
                             isSaving = false;
-                            location.reload();
                         }, 2000);
                     }
                 });
