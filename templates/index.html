@@ -837,6 +837,19 @@
                             ctx.strokeStyle = '#ffffff';
                             ctx.lineWidth = 2;
                             ctx.stroke();
+                            // 將彈珠落入得分槽位的事件同步給對手
+                            if (m.owner === 'p1') {
+                                p1PinballScore += earned;
+                                document.getElementById('p1-pinball-score').innerText = p1PinballScore;
+                                if (currentRoom) {
+                                    socket.emit('sync_pinball_result', {
+                                        room: currentRoom,
+                                        pinball_score: p1PinballScore,
+                                        slot_counts: p1SlotCounts
+                                    });
+                                }
+                            }
+
                         }
 
                         requestAnimationFrame(updateAndDraw);
@@ -926,7 +939,7 @@
                             });
                         }
 
-                        // 3. 更新為新選擇的腳別
+                        //更新為新選擇的腳別
                         selectfoot = foot;
                         const footLabel = foot === 'left' ? '左腳' : '右腳';
                         if (statusBox) statusBox.textContent = `目前訓練：${footLabel}`;
@@ -1288,7 +1301,7 @@
                     clearNum();          // 自動清空輸入框，方便長輩重按
                     currentRoom = null;
                 });
-
+                // 監聽對手離開房間
                 socket.on('signal', async (data) => {
                     await requestCamera();
                     if (!peerConnection) initPeerConnection();
@@ -1319,7 +1332,7 @@
                         }
                     }
                 });
-
+                
                 function initPeerConnection() {
                     if (peerConnection) return;
                     peerConnection = new RTCPeerConnection(rtcConfig);
@@ -1346,7 +1359,7 @@
                         }
                     };
                 }
-
+                // 監聽對手的分數與抬腿狀態
                 socket.on('update_opponent_view', (data) => {
                     if (typeof data.score === 'number' && !isNaN(data.score)) {
                         const prevP2Score = parseInt(document.getElementById('p2-score').innerText || '0', 10);
@@ -1361,6 +1374,21 @@
                         p2Stage.style.color = data.stage === "UP" ? "#e67e22" : "#3498db";
                     }
                 });
+                // 監聽對手的彈珠台得分與落點統計
+                socket.on('opponent_pinball_result', (data) => {
+                    if (typeof data.pinball_score === 'number') {
+                        p2PinballScore = data.pinball_score;
+                        document.getElementById('p2-pinball-score').innerText = p2PinballScore;
+                    }
+                    if (Array.isArray(data.slot_counts)) {
+                        p2SlotCounts = data.slot_counts;
+                        if (p2SlotChart) {
+                            p2SlotChart.data.datasets[0].data = p2SlotCounts;
+                            p2SlotChart.update();
+                        }
+                    }
+                });
+
 
                 socket.on('opponent_left', () => {
                     handleOpponentLeave();
