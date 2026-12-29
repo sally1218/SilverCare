@@ -813,16 +813,20 @@
                                     // 計算彈珠落入哪一格
                                     const slotIdx = Math.min(slots.length - 1, Math.max(0, Math.floor(m.x / slotWidth)));
                                     // 計算得分
-                                    const earned = slots[slotIdx].score;
-                                    // 記錄誰的球跟得幾分傳給長條圖
-                                    recordSlotHit(m.owner, earned);
+                                    const earned = slots[slotIdx].score; 
                                     // 更新對應玩家的分數
                                     if (m.owner === 'p1') {
+                                        recordSlotHit('p1', earned);
                                         p1PinballScore += earned;
                                         document.getElementById('p1-pinball-score').innerText = p1PinballScore;
-                                    } else {
-                                        p2PinballScore += earned;
-                                        document.getElementById('p2-pinball-score').innerText = p2PinballScore;
+                                        // 落地得分時才同步給對手
+                                        if (currentRoom) {
+                                            socket.emit('sync_pinball_result', {
+                                                room: currentRoom,
+                                                pinball_score: p1PinballScore,
+                                                slot_counts: p1SlotCounts
+                                            });
+                                        }
                                     }
                                     // 移除彈珠
                                     marbles.splice(i, 1);
@@ -836,20 +840,7 @@
                             ctx.fill();
                             ctx.strokeStyle = '#ffffff';
                             ctx.lineWidth = 2;
-                            ctx.stroke();
-                            // 將彈珠落入得分槽位的事件同步給對手
-                            if (m.owner === 'p1') {
-                                p1PinballScore += earned;
-                                document.getElementById('p1-pinball-score').innerText = p1PinballScore;
-                                if (currentRoom) {
-                                    socket.emit('sync_pinball_result', {
-                                        room: currentRoom,
-                                        pinball_score: p1PinballScore,
-                                        slot_counts: p1SlotCounts
-                                    });
-                                }
-                            }
-
+                            ctx.stroke();     
                         }
 
                         requestAnimationFrame(updateAndDraw);
